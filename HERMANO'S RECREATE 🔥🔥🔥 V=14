@@ -1,8 +1,12 @@
 --!nocheck
 -- ============================================================================
--- [PART 1 / 8] BLOX FRUIT-PVP — CLEAN MASTER EDITION (v14 / UPDATE 31)
--- Sections: [SECTION 1] -> [SECTION 5]
--- (Services, Theme, Config v14, Zero-Drop Walk On Water, Sticky Spawn-Shield Core)
+-- [PART 1 / 5] BLOX FRUIT-PVP — UNIFIED REBUILD (v15 / UPDATE 31)
+-- Tab Order : General -> Combat -> Movement -> Visuals
+-- Sections  : [SECTION 1] Services & Clean Teardown
+--             [SECTION 2] Lucide Icons & Dark Glass Theme
+--             [SECTION 3] Unified Config (v15), State & Save/Load
+--             [SECTION 4] Sea 1/2/3 Portals & SafeZone Coordinates
+--             [SECTION 5] Dynamic Core, Zero-Drop Walk On Water, Ken & Sticky Target
 -- ============================================================================
 
 repeat task.wait() until game:IsLoaded()
@@ -157,8 +161,8 @@ local LucideIcons = {
     Check          = "rbxassetid://10709790644",
     General        = "rbxassetid://10709751939",
     Combat         = "rbxassetid://10734975692",
+    Movement       = "rbxassetid://10723404472",
     ESP            = "rbxassetid://10723346959",
-    BountyHunting  = "rbxassetid://10734962068",
     KeyBind        = "rbxassetid://10723416765",
     Misc           = "rbxassetid://10709811445",
     Haki           = "rbxassetid://10723404472",
@@ -213,7 +217,7 @@ local Theme = {
 -- <<<<<<<<<<<<<<<<<<<< [SECTION 2 END: LUCIDE ICONS & DARK GLASS THEME] <<<<<<<<<<<<<<<<<<<<
 
 
--- >>>>>>>>>>>>>>>>>>>> [SECTION 3 START: CONFIG (v14), SUBSYSTEM TABLES & STATE] >>>>>>>>>>>>>>>>>>>>
+-- >>>>>>>>>>>>>>>>>>>> [SECTION 3 START: CONFIG (v15), SUBSYSTEM TABLES & STATE] >>>>>>>>>>>>>>>>>>>>
 getgenv().script_mode = getgenv().script_mode or "PVP"
 
 local DefaultConfig = {
@@ -222,43 +226,46 @@ local DefaultConfig = {
     CameraLock           = false,
     TPToTarget           = false,
     TPGlideSpeed         = 295,
-    TPSquareRadius       = 52,    -- Tightly inside 68-stud old-style Attack Aura reach
+    TPSquareRadius       = 52,
     TPSquareInterval     = 1.0,
     TPSquareHeight       = 3.2,
-    AttackAuraRadius     = 68,    -- Old-script 68-stud 360° Attack Aura reach
-    -- [LEGIT -> GENERAL]
+    AttackAuraRadius     = 68,
+    -- [TAB 1: GENERAL]
     BusoHaki             = false,
     KenHaki              = false,
     RaceV3               = false,
     RaceV4               = false,
     AntiStun             = false,
-    SpeedMultiply        = 3,
-    SpeedBoost           = false,
-    JumpPower            = false,
-    JumpPowerValue       = 115,
     WalkOnWater          = false,
-    -- [LEGIT -> COMBAT]
+    -- [TAB 2: COMBAT]
     SilentAim            = false,
     SilentAimMode        = "FOV",
-    AimTarget            = "Player",
+    AimTarget            = "Player", -- Player | Mob | Both
     AimPart              = "HumanoidRootPart",
     PredictionFactor     = 0.134,
     ShowFOV              = false,
     FOVSize              = 483,
     FOVMode              = "Middle",
-    AimRange             = 1200,  -- Default 1200 studs (200-stud steps: 0 -> 5000 -> Unlimited)
+    AimRange             = 1200,
     AimRangeUnlimited    = false,
     SoruSilentRange      = 110,
     SoruSilent           = false,
     AttackAura           = false,
-    FastAttackDelay      = 0.02,  -- Old-script ultra-fast 0.02s Attack Aura cadence
+    FastAttackDelay      = 0.02,
     TeleportBehideRange  = 250,
     TeleportBehideTarget = false,
     TeleportOffsetZ      = 3.8,
     TeleportOffsetY      = 0.0,
+    -- [TAB 3: MOVEMENT]
+    SpeedMultiply        = 3,
+    SpeedBoost           = false,
+    JumpPower            = false,
+    JumpPowerValue       = 115,
+    InfiniteSoru         = false,
+    BypassTP             = true,
+    -- [TAB 4: VISUALS]
     DrawRedLine          = false,
     DrawSphere           = false,
-    -- [LEGIT -> ESP]
     ESP_Name             = false,
     ESP_Health           = false,
     ESP_Distance         = false,
@@ -267,17 +274,14 @@ local DefaultConfig = {
     ESP_Bounty           = false,
     ESP_KenActive        = false,
     ESP_PvpState         = false,
-    -- [RAGE -> KEY BIND]
+    WhiteScreen          = false,
+    FPSBoost             = false,
+    -- [KEYBINDS & EXTRA]
     Key_ToggleUI         = Enum.KeyCode.RightControl,
     Key_CameraLock       = Enum.KeyCode.Q,
     Key_TPToTarget       = Enum.KeyCode.T,
     Key_SkipTarget       = Enum.KeyCode.G,
     Key_SoruSilent       = Enum.KeyCode.R,
-    -- [RAGE -> MISC]
-    InfiniteSoru         = false,
-    WhiteScreen          = false,
-    FPSBoost             = false,
-    BypassTP             = true,
     SkipRaceV4           = false,
     -- [/e newgui -> AUTO SAFE & IGNORE FRIENDS]
     AutoSafeMode         = false,
@@ -306,8 +310,8 @@ for k, v in pairs(DefaultConfig) do
 end
 
 local ConfigFolderName = "BloxFruitPvp_Config"
-local ConfigFileName   = ConfigFolderName .. "/BloxFruit_PVP_v14.json"
-local LegacyConfigFile = ConfigFolderName .. "/BloxFruit_PVP_v13.json"
+local ConfigFileName   = ConfigFolderName .. "/BloxFruit_PVP_v15.json"
+local LegacyConfigFile = ConfigFolderName .. "/BloxFruit_PVP_v14.json"
 
 local State = {
     Running                = true,
@@ -497,7 +501,6 @@ function Core.LoadConfiguration()
                 end
             end
         end
-        -- Snap AimRange cleanly to 200-stud steps (0..5000)
         local rawRange = tonumber(Config.AimRange) or 1200
         if rawRange > 5000 then
             Config.AimRange          = 5000
@@ -505,8 +508,12 @@ function Core.LoadConfiguration()
         else
             Config.AimRange = math.clamp(math.floor((rawRange / 200) + 0.5) * 200, 0, 5000)
         end
+        if Config.AimTarget ~= "Player" and Config.AimTarget ~= "Mob" and Config.AimTarget ~= "Both" then
+            Config.AimTarget = "Player"
+        end
         Config.SoruSilentRange     = math.clamp(tonumber(Config.SoruSilentRange) or 110, 1, 145)
         Config.SpeedMultiply       = math.clamp(tonumber(Config.SpeedMultiply) or 3, 1, 10)
+        Config.JumpPowerValue      = math.clamp(tonumber(Config.JumpPowerValue) or 115, 50, 260)
         Config.AutoSafeHPFrac      = math.clamp(tonumber(Config.AutoSafeHPFrac) or 0.35, 0.05, 0.95)
         Config.AutoSafeTriggerMode = (Config.AutoSafeTriggerMode == "PvP") and "PvP" or "All"
         Config.AutoSafeDuration    = 15.0
@@ -526,7 +533,7 @@ function Core.LoadConfiguration()
 end
 
 State.LoadedFromSave = Core.LoadConfiguration()
--- <<<<<<<<<<<<<<<<<<<< [SECTION 3 END: CONFIG (v14), SUBSYSTEM TABLES & STATE] <<<<<<<<<<<<<<<<<<<<
+-- <<<<<<<<<<<<<<<<<<<< [SECTION 3 END: CONFIG (v15), SUBSYSTEM TABLES & STATE] <<<<<<<<<<<<<<<<<<<<
 
 
 -- >>>>>>>>>>>>>>>>>>>> [SECTION 4 START: PORTAL VECTORS & TIGHT SAFEZONES] >>>>>>>>>>>>>>>>>>>>
@@ -853,7 +860,7 @@ do
     end
 
     -- ========================================================================
-    -- ZERO-DROP UNIVERSAL WALK ON WATER (ALL SEAS + UPDATE 31 ROLLING WAVES)
+    -- ZERO-DROP UNIVERSAL WALK ON WATER (ALL SEAS + ROLLING WAVES + PRE-PHYSICS)
     -- ========================================================================
     do
         local BASE_SEA_LEVEL     = 0.0
@@ -1134,7 +1141,7 @@ do
         return bestPos
     end
 
-    -- Auto Safe Sky Escape (Upgraded by Section 7's Chaser Escalator)
+    -- Auto Safe Sky Escape (Upgraded by Part 2's Chaser Escalator)
     function Core.ShouldTriggerAutoSafeNow(curHp, maxHp)
         if not Config.AutoSafeMode or State.AutoSafeActive or AntiHacker.Active or not State.IsLocalAlive then
             return false
@@ -2116,7 +2123,7 @@ do
     end
 
     -- ========================================================================
-    -- STICKY TARGET ENGINE + SPAWN-GRACE SHIELD (SUPPORTS 0 -> 5000 -> UNLIMITED)
+    -- STICKY TARGET ENGINE + SPAWN-GRACE SHIELD (Player | Mob | Both, 0..Unlimited)
     -- ========================================================================
     local function IsTargetSpawnInitialized(target, tChar, tHrp)
         if not tChar or not tHrp then return false end
@@ -2346,12 +2353,14 @@ do
 end
 -- <<<<<<<<<<<<<<<<<<<< [SECTION 5 END: DYNAMIC CORE, ZERO-DROP WALK ON WATER, KEN & STICKY TARGETING] <<<<<<<<<<<<<<<<<<<<
 -- ============================================================================
--- [PART 2 / 8] BLOX FRUIT-PVP — CLEAN MASTER EDITION (v14 / UPDATE 31)
--- Sections: [SECTION 6] -> [SECTION 8]
--- (Lowered Quick HUD, /e newgui Radar + Auto Safe, Ignore Friends, Fixed X & 200-Step Unlimited Stud Bar)
+-- [PART 2 / 5] BLOX FRUIT-PVP — UNIFIED REBUILD (v15 / UPDATE 31)
+-- Sections  : [SECTION 6]   Overlays, Side Quick HUD (CamLock + TP) & Top Moveable V-Button
+--             [SECTION 7]   Secret /e newgui PvP Radar + Auto Safe Sky Escalator
+--             [SECTION 7.5] Ignore Friends Multi-Select
+--             [SECTION 8]   Glass Hub Window (General -> Combat -> Movement -> Visuals + Settings)
 -- ============================================================================
 
--- >>>>>>>>>>>>>>>>>>>> [SECTION 6 START: GLASS OVERLAYS, LOWERED QUICK HUD & V-TOGGLE] >>>>>>>>>>>>>>>>>>>>
+-- >>>>>>>>>>>>>>>>>>>> [SECTION 6 START: OVERLAYS, SIDE QUICK HUD & ALWAYS-ON-TOP V-BUTTON] >>>>>>>>>>>>>>>>>>>>
 do
     local ScreenGui = Instance.new("ScreenGui")
     ScreenGui.ResetOnSpawn   = false
@@ -2390,6 +2399,7 @@ do
         WhiteScreenLabel.Text                   = "Blox fruit-Pvp | White Screen AFK Mode Active"
         WhiteScreenLabel.TextColor3             = Color3.fromRGB(30, 32, 38)
         WhiteScreenLabel.TextSize               = 16
+        WhiteScreenLabel.ZIndex                 = 2
         WhiteScreenLabel.Parent                 = WhiteScreenFrame
     end
 
@@ -2545,6 +2555,7 @@ do
         FOVStroke.Parent       = FOVCircleFrame
     end
 
+    -- Viewport-Clamped Draggable Toggle Helper (Smooth drag + clean click toggle)
     local function BindDraggableGuiToggle(guiButton)
         local dragging, dragStart, startPos, moved = false, nil, nil, false
         Core.TrackConn(guiButton.InputBegan:Connect(function(input)
@@ -2557,7 +2568,15 @@ do
                 local delta = input.Position - dragStart
                 if delta.Magnitude > 6 then
                     moved = true
-                    guiButton.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+                    local cam  = Workspace.CurrentCamera or Camera
+                    local vp   = cam and cam.ViewportSize or Vector2.new(1280, 720)
+                    local newX = (startPos.X.Scale * vp.X) + startPos.X.Offset + delta.X
+                    local newY = (startPos.Y.Scale * vp.Y) + startPos.Y.Offset + delta.Y
+                    local padX = math.max(guiButton.AbsoluteSize.X * 0.5, 20)
+                    local padY = math.max(guiButton.AbsoluteSize.Y * 0.5, 18)
+                    local clX  = math.clamp(newX, padX, math.max(padX, vp.X - padX))
+                    local clY  = math.clamp(newY, 4, math.max(4, vp.Y - padY * 2))
+                    guiButton.Position = UDim2.fromOffset(math.floor(clX), math.floor(clY))
                 end
             end
         end))
@@ -2581,7 +2600,7 @@ do
         TopBannerPill.AutoButtonColor        = false
         TopBannerPill.Active                 = true
         TopBannerPill.Text                   = ""
-        TopBannerPill.ZIndex                 = 8
+        TopBannerPill.ZIndex                 = 80
         TopBannerPill.Parent                 = ScreenGui
         UI.TopBannerPill                     = TopBannerPill
 
@@ -2605,7 +2624,7 @@ do
         TopBannerDot.Size             = UDim2.fromOffset(8, 8)
         TopBannerDot.BackgroundColor3 = Theme.VisualGreen
         TopBannerDot.BorderSizePixel  = 0
-        TopBannerDot.ZIndex           = 9
+        TopBannerDot.ZIndex           = 81
         TopBannerDot.Parent           = TopBannerPill
         UI.TopBannerDot               = TopBannerDot
 
@@ -2623,21 +2642,21 @@ do
         TopBannerTitle.TextColor3             = Theme.TextPrimary
         TopBannerTitle.TextSize               = 11
         TopBannerTitle.TextTruncate           = Enum.TextTruncate.AtEnd
-        TopBannerTitle.ZIndex                 = 9
+        TopBannerTitle.ZIndex                 = 81
         TopBannerTitle.Parent                 = TopBannerPill
         UI.TopBannerTitle                     = TopBannerTitle
 
         BindDraggableGuiToggle(TopBannerPill)
     end
 
-    -- 6. Fixed Left Quick HUD (Lowered to Y = 96 so it NEVER bumps into Roblox top-left icons!)
+    -- 6. Fixed Side Quick HUD (Exact same left-side spot: Camera Lock & TP To Target)
     do
         local FixedHudPanel = Instance.new("Frame")
         FixedHudPanel.Name                   = "FixedQuickHUD"
         FixedHudPanel.Position               = UDim2.new(0, 12, 0, 96)
         FixedHudPanel.Size                   = UDim2.fromOffset(104, 62)
         FixedHudPanel.BackgroundTransparency = 1
-        FixedHudPanel.ZIndex                 = 15
+        FixedHudPanel.ZIndex                 = 55
         FixedHudPanel.Parent                 = ScreenGui
 
         local function CreateFixedQuickBtn(name, labelText, yOffset, onClickCallback)
@@ -2653,7 +2672,7 @@ do
             btn.Text                   = labelText
             btn.TextColor3             = Theme.HudRedText
             btn.TextSize               = 11
-            btn.ZIndex                 = 15
+            btn.ZIndex                 = 56
             btn.Parent                 = FixedHudPanel
 
             local corner = Instance.new("UICorner")
@@ -2795,7 +2814,7 @@ do
         if Config.CameraLock then UI.SetCameraLockState(true, false) end
     end
 
-    -- 7. Centred Draggable Floating Toggle with Yellow->Red "V" Emblem
+    -- 7. Moveable Floating GUI Button (Spawns Top-Center & Always Renders On Top of Everything)
     do
         local FloatingToggleBtn = Instance.new("TextButton")
         FloatingToggleBtn.Name                   = "FloatingToggleIcon"
@@ -2804,8 +2823,10 @@ do
         FloatingToggleBtn.Size                   = UDim2.fromOffset(38, 38)
         FloatingToggleBtn.BackgroundColor3       = Color3.fromRGB(16, 17, 22)
         FloatingToggleBtn.BackgroundTransparency = 0.04
+        FloatingToggleBtn.AutoButtonColor        = false
+        FloatingToggleBtn.Active                 = true
         FloatingToggleBtn.Text                   = ""
-        FloatingToggleBtn.ZIndex                 = 28
+        FloatingToggleBtn.ZIndex                 = 200
         FloatingToggleBtn.Parent                 = ScreenGui
         UI.FloatingToggleBtn                     = FloatingToggleBtn
 
@@ -2828,7 +2849,7 @@ do
         VInnerBox.Position         = UDim2.fromScale(0.5, 0.5)
         VInnerBox.Size             = UDim2.fromOffset(28, 28)
         VInnerBox.BackgroundColor3 = Color3.fromRGB(28, 14, 16)
-        VInnerBox.ZIndex           = 29
+        VInnerBox.ZIndex           = 201
         VInnerBox.Parent           = FloatingToggleBtn
 
         local vic = Instance.new("UICorner")
@@ -2844,7 +2865,7 @@ do
         VRedShadow.Text                   = "V"
         VRedShadow.TextColor3             = Color3.fromRGB(230, 28, 34)
         VRedShadow.TextSize               = 22
-        VRedShadow.ZIndex                 = 30
+        VRedShadow.ZIndex                 = 202
         VRedShadow.Parent                 = VInnerBox
 
         local VYellowMain = Instance.new("TextLabel")
@@ -2856,7 +2877,7 @@ do
         VYellowMain.Text                   = "V"
         VYellowMain.TextColor3             = Color3.fromRGB(255, 220, 35)
         VYellowMain.TextSize               = 21
-        VYellowMain.ZIndex                 = 31
+        VYellowMain.ZIndex                 = 203
         VYellowMain.Parent                 = VInnerBox
 
         local VGrad = Instance.new("UIGradient")
@@ -2871,7 +2892,7 @@ do
         BindDraggableGuiToggle(FloatingToggleBtn)
     end
 end
--- <<<<<<<<<<<<<<<<<<<< [SECTION 6 END: GLASS OVERLAYS, LOWERED QUICK HUD & V-TOGGLE] <<<<<<<<<<<<<<<<<<<<
+-- <<<<<<<<<<<<<<<<<<<< [SECTION 6 END: OVERLAYS, SIDE QUICK HUD & ALWAYS-ON-TOP V-BUTTON] <<<<<<<<<<<<<<<<<<<<
 
 
 -- >>>>>>>>>>>>>>>>>>>> [SECTION 7 START: SECRET /e newgui PVP RADAR + AUTO SAFE SKY ESCALATOR] >>>>>>>>>>>>>>>>>>>>
@@ -3092,7 +3113,6 @@ do
         table.clear(AntiHacker.TrackedPosMap)
     end
 
-    -- Secret /e newgui PvP Radar + Auto Safe UI
     local ScreenGui = UI.ScreenGui
     local G = {}
 
@@ -4549,7 +4569,7 @@ end
 -- <<<<<<<<<<<<<<<<<<<< [SECTION 7.5 END: IGNORE FRIENDS MULTI-SELECT] <<<<<<<<<<<<<<<<<<<<
 
 
--- >>>>>>>>>>>>>>>>>>>> [SECTION 8 START: 6-TAB GLASS WINDOW, FIXED X HIDE BUTTON & 200-STEP UNLIMITED STUD BAR] >>>>>>>>>>>>>>>>>>>>
+-- >>>>>>>>>>>>>>>>>>>> [SECTION 8 START: MAIN GLASS WINDOW (GENERAL -> COMBAT -> MOVEMENT -> VISUALS)] >>>>>>>>>>>>>>>>>>>>
 do
     local ScreenGui        = UI.ScreenGui
     local NormalWindowSize = UDim2.fromOffset(556, 344)
@@ -4813,7 +4833,6 @@ do
     FreeBadgeText.ZIndex                 = 14
     FreeBadgeText.Parent                 = FreeBadge
 
-    -- /cmds Pill shows ONLY /e disspear | /e recover (secret /e newgui NEVER listed here!)
     local CmdsBtn = Instance.new("TextButton")
     CmdsBtn.AnchorPoint      = Vector2.new(1, 0.5)
     CmdsBtn.Position         = UDim2.new(1, -82, 0.5, 0)
@@ -4918,7 +4937,6 @@ do
         }):Play()
     end)
 
-    -- FIXED: X button cleanly hides the GUI so tapping V / Top Banner / Keybind ALWAYS pops it right back up!
     CreateWinCtrlBtn(LucideIcons.Close, 6, true, function()
         UI.SetMainWindowOpen(false)
     end)
@@ -5251,34 +5269,6 @@ do
             secLabel.Parent                 = secFrame
         end
 
-        function TabObject:AddNote(noteText)
-            pageOrder += 1
-            local card = Instance.new("Frame")
-            card.Name                   = "NoteCard"
-            card.LayoutOrder            = pageOrder
-            card.Size                   = UDim2.new(1, 0, 0, 42)
-            card.BackgroundColor3       = Theme.CardBg
-            card.BackgroundTransparency = Theme.CardTrans
-            card.ZIndex                 = 13
-            card.Parent                 = page
-            StyleCard(card)
-
-            local noteLbl = Instance.new("TextLabel")
-            noteLbl.Position               = UDim2.new(0, 14, 0, 0)
-            noteLbl.Size                   = UDim2.new(1, -28, 1, 0)
-            noteLbl.BackgroundTransparency = 1
-            noteLbl.Font                   = Enum.Font.GothamBold
-            noteLbl.Text                   = noteText
-            noteLbl.TextColor3             = Theme.TextPrimary
-            noteLbl.TextSize               = 12
-            noteLbl.TextWrapped            = true
-            noteLbl.TextXAlignment         = Enum.TextXAlignment.Left
-            noteLbl.ZIndex                 = 14
-            noteLbl.Parent                 = card
-
-            table.insert(AllSearchableCards, { Card = card, Query = string.lower(noteText) })
-        end
-
         function TabObject:AddToggle(titleText, subtitleText, defaultValue, callback)
             pageOrder += 1
             local hasSub = (type(subtitleText) == "string" and subtitleText ~= "")
@@ -5506,11 +5496,10 @@ do
             return { Set = SetSliderValue }
         end
 
-        -- Custom 200-Step Stud Slider with Unlimited Past 5000 (0 -> 200 -> ... -> 1200 -> ... -> 5000 -> Unlimited)
         function TabObject:AddSteppedUnlimitedRangeSlider(titleText, stepStuds, maxFiniteStuds, defaultStuds, defaultUnlimited, callback)
             pageOrder += 1
-            local maxFiniteStep = math.floor(maxFiniteStuds / stepStuds) -- 25 (= 5000 studs)
-            local unlimitedStep = maxFiniteStep + 1                       -- 26 (= Unlimited)
+            local maxFiniteStep = math.floor(maxFiniteStuds / stepStuds)
+            local unlimitedStep = maxFiniteStep + 1
 
             local card = Instance.new("Frame")
             card.Name                   = titleText .. "_SteppedRangeCard"
@@ -5620,7 +5609,6 @@ do
             touchPad.ZIndex                 = 17
             touchPad.Parent                 = card
 
-            -- Bottom status line right under the bar (clearly writes "Unlimited" when pushed past 5000!)
             local statusLbl = Instance.new("TextLabel")
             statusLbl.Position               = UDim2.new(0, 14, 0, 54)
             statusLbl.Size                   = UDim2.new(1, -28, 0, 15)
@@ -5646,17 +5634,17 @@ do
                 thumb.Position = UDim2.new(alpha, 0, 0.5, 0)
 
                 if isUnlimited then
-                    valLbl.Text          = "Unlimited"
-                    valLbl.TextColor3    = Theme.SuccessGreen
+                    valLbl.Text           = "Unlimited"
+                    valLbl.TextColor3     = Theme.SuccessGreen
                     fill.BackgroundColor3 = Theme.VisualGreen
-                    cardStroke.Color     = Theme.VisualGreen
-                    statusLbl.Text       = "Unlimited — detects targets at any distance"
-                    statusLbl.TextColor3 = Theme.SuccessGreen
+                    cardStroke.Color      = Theme.VisualGreen
+                    statusLbl.Text        = "Unlimited — detects targets at any distance"
+                    statusLbl.TextColor3  = Theme.SuccessGreen
                 else
-                    valLbl.Text          = tostring(studsVal) .. " studs"
-                    valLbl.TextColor3    = Theme.AccentCyan
+                    valLbl.Text           = tostring(studsVal) .. " studs"
+                    valLbl.TextColor3     = Theme.AccentCyan
                     fill.BackgroundColor3 = Theme.SliderFill
-                    cardStroke.Color     = Theme.CardStroke
+                    cardStroke.Color      = Theme.CardStroke
                     if studsVal >= maxFiniteStuds then
                         statusLbl.Text       = "5000 studs — push + or drag further for Unlimited"
                         statusLbl.TextColor3 = Theme.WarningAmber
@@ -5704,12 +5692,8 @@ do
                 end
             end))
 
-            Core.TrackConn(minusBtn.MouseButton1Click:Connect(function()
-                ApplyStep(curStep - 1, true)
-            end))
-            Core.TrackConn(plusBtn.MouseButton1Click:Connect(function()
-                ApplyStep(curStep + 1, true)
-            end))
+            Core.TrackConn(minusBtn.MouseButton1Click:Connect(function() ApplyStep(curStep - 1, true) end))
+            Core.TrackConn(plusBtn.MouseButton1Click:Connect(function() ApplyStep(curStep + 1, true) end))
 
             table.insert(AllSearchableCards, { Card = card, Query = string.lower(titleText .. " studs range unlimited distance") })
             return {
@@ -5807,6 +5791,12 @@ do
             dropIcon.Parent                 = dropBtn
 
             local currentIdx = table.find(optionsList, defaultOpt) or 1
+            local function SetOption(optName)
+                local idx = table.find(optionsList, optName) or 1
+                currentIdx        = idx
+                dropValLabel.Text = optionsList[idx]
+            end
+
             Core.TrackConn(dropBtn.MouseButton1Click:Connect(function()
                 currentIdx        = (currentIdx % #optionsList) + 1
                 local chosen      = optionsList[currentIdx]
@@ -5815,6 +5805,7 @@ do
             end))
 
             table.insert(AllSearchableCards, { Card = card, Query = string.lower(titleText .. " " .. (subtitleText or "")) })
+            return { Set = SetOption }
         end
 
         function TabObject:AddButton(titleText, subtitleText, badgeText, callback)
@@ -5900,18 +5891,20 @@ do
         end
     end))
 
-    -- 6 Classic Tabs
-    local LegitGroup = CreateCategoryGroup("Legit:")
-    local GeneralTab = CreateTab("General", LucideIcons.General, LegitGroup)
-    local CombatTab  = CreateTab("Combat",  LucideIcons.Combat,  LegitGroup)
-    local ESPTab     = CreateTab("ESP",     LucideIcons.ESP,     LegitGroup)
+    -- ========================================================================
+    -- EXACT TAB ORDER: General -> Combat -> Movement -> Visuals (+ Settings)
+    -- ========================================================================
+    local MainGroup   = CreateCategoryGroup("Main:")
+    local GeneralTab  = CreateTab("General",  LucideIcons.General,  MainGroup)
+    local CombatTab   = CreateTab("Combat",   LucideIcons.Combat,   MainGroup)
+    local MovementTab = CreateTab("Movement", LucideIcons.Movement, MainGroup)
+    local VisualsTab  = CreateTab("Visuals",  LucideIcons.ESP,      MainGroup)
 
-    local RageGroup  = CreateCategoryGroup("Rage:")
-    local BountyTab  = CreateTab("Bounty Hunting", LucideIcons.BountyHunting, RageGroup)
-    local KeyBindTab = CreateTab("Key Bind",       LucideIcons.KeyBind,       RageGroup)
-    local MiscTab    = CreateTab("Misc",           LucideIcons.Misc,          RageGroup)
+    local SystemGroup = CreateCategoryGroup("Settings:")
+    local KeyBindTab  = CreateTab("Key Bind", LucideIcons.KeyBind,  SystemGroup)
+    local MiscTab     = CreateTab("Misc",     LucideIcons.Misc,     SystemGroup)
 
-    -- [TAB 1: LEGIT -> GENERAL]
+    -- [TAB 1: GENERAL] (Exact original General features minus Speed/Jump, with Zero-Drop Walk On Water)
     GeneralTab:AddSection("Activate Haki:", LucideIcons.Haki)
     GeneralTab:AddToggle("Buso Haki", "", Config.BusoHaki, function(val) Config.BusoHaki = val end)
     GeneralTab:AddToggle("Ken Haki", "", Config.KenHaki, function(val) Config.KenHaki = val end)
@@ -5920,30 +5913,17 @@ do
     GeneralTab:AddToggle("Race V3", "", Config.RaceV3, function(val) Config.RaceV3 = val end)
     GeneralTab:AddToggle("Race V4", "", Config.RaceV4, function(val) Config.RaceV4 = val end)
 
-    GeneralTab:AddSection("Player Modifier:", LucideIcons.General)
+    GeneralTab:AddSection("Player Modifier:", LucideIcons.Shield)
     GeneralTab:AddToggle("Anti Stun", "", Config.AntiStun, function(val)
         Config.AntiStun = val
         if not val and AntiStun.Reset then AntiStun.Reset() end
-    end)
-    UI.SpeedSliderRef = GeneralTab:AddSlider("Speed Multiply", "", 1, 10, Config.SpeedMultiply, function(val)
-        Config.SpeedMultiply = val
-    end)
-    GeneralTab:AddToggle("Speed Boost", "", Config.SpeedBoost, function(val) Config.SpeedBoost = val end)
-    GeneralTab:AddToggle("Jump Power", "", Config.JumpPower, function(val)
-        Config.JumpPower = val
-        local char = Core.GetCharacter(LocalPlayer)
-        local hum  = Core.GetHumanoid(LocalPlayer)
-        if hum and not (char and (char:GetAttribute("Transformed") == true or char:GetAttribute("BeastForm") == true)) then
-            hum.UseJumpPower = true
-            hum.JumpPower    = val and Config.JumpPowerValue or 50
-        end
     end)
     GeneralTab:AddToggle("Walk On Water", "", Config.WalkOnWater, function(val)
         Config.WalkOnWater = val
         Core.UpdateWalkOnWater(val)
     end)
 
-    -- [TAB 2: LEGIT -> COMBAT]
+    -- [TAB 2: COMBAT] (Includes Mob / Player / Both Silent Aim target selector + full classic Combat suite)
     CombatTab:AddSection("Aimbot:", LucideIcons.Target)
     UI.CamLockToggleRef = CombatTab:AddToggle("Aimbot (Camera Lock)", "", Config.CameraLock, function(val)
         UI.SetCameraLockState(val, false)
@@ -5959,7 +5939,7 @@ do
     CombatTab:AddDropdown("Silent Aim Mode", "", { "FOV", "360" }, Config.SilentAimMode, function(val)
         Config.SilentAimMode = val
     end)
-    CombatTab:AddDropdown("Aim Target", "", { "Player", "Mob", "Both" }, Config.AimTarget, function(val)
+    UI.AimTargetDropRef = CombatTab:AddDropdown("Aim Target", "Choose Silent Aim target: Player, Mob, or Both", { "Player", "Mob", "Both" }, Config.AimTarget, function(val)
         Config.AimTarget        = val
         State.LockedTarget      = nil
         State.StickyTarget      = nil
@@ -5984,8 +5964,6 @@ do
     CombatTab:AddDropdown("FOV Mode", "", { "Middle", "Mouse", "Target" }, Config.FOVMode, function(val)
         Config.FOVMode = val
     end)
-
-    -- Bottom of Silent Aim section: 200-step Stud Range Slider (Default 1200 -> 0..5000 -> Unlimited)
     UI.AimRangeSliderRef = CombatTab:AddSteppedUnlimitedRangeSlider(
         "Silent Aim Range",
         200,
@@ -6027,26 +6005,85 @@ do
         State.TPSquareEngaged       = false
     end)
 
-    CombatTab:AddSection("Visualize:", LucideIcons.Visualize)
-    CombatTab:AddToggle("Draw Red Line", "", Config.DrawRedLine, function(val) Config.DrawRedLine = val end)
-    CombatTab:AddToggle("Draw Sphere", "", Config.DrawSphere, function(val) Config.DrawSphere = val end)
+    -- [TAB 3: MOVEMENT] (Dedicated Speed, Jump, Infinite Soru & Portal Bypass)
+    MovementTab:AddSection("Speed & Jump:", LucideIcons.Movement)
+    UI.SpeedSliderRef = MovementTab:AddSlider("Speed Multiply", "", 1, 10, Config.SpeedMultiply, function(val)
+        Config.SpeedMultiply = val
+    end)
+    MovementTab:AddToggle("Speed Boost", "", Config.SpeedBoost, function(val)
+        Config.SpeedBoost = val
+    end)
+    UI.JumpSliderRef = MovementTab:AddSlider("Jump Power Value", "", 50, 260, Config.JumpPowerValue, function(val)
+        Config.JumpPowerValue = val
+        if Config.JumpPower then
+            local char = Core.GetCharacter(LocalPlayer)
+            local hum  = Core.GetHumanoid(LocalPlayer)
+            if hum and not (char and (char:GetAttribute("Transformed") == true or char:GetAttribute("BeastForm") == true)) then
+                hum.UseJumpPower = true
+                hum.JumpPower    = val
+            end
+        end
+    end)
+    MovementTab:AddToggle("Jump Power", "", Config.JumpPower, function(val)
+        Config.JumpPower = val
+        local char = Core.GetCharacter(LocalPlayer)
+        local hum  = Core.GetHumanoid(LocalPlayer)
+        if hum and not (char and (char:GetAttribute("Transformed") == true or char:GetAttribute("BeastForm") == true)) then
+            hum.UseJumpPower = true
+            hum.JumpPower    = val and (Config.JumpPowerValue or 115) or 50
+        end
+    end)
 
-    -- [TAB 3: LEGIT -> ESP]
-    ESPTab:AddSection("ESP:", LucideIcons.ESP)
-    ESPTab:AddToggle("Name", "", Config.ESP_Name, function(val) Config.ESP_Name = val end)
-    ESPTab:AddToggle("Health", "", Config.ESP_Health, function(val) Config.ESP_Health = val end)
-    ESPTab:AddToggle("Distance", "", Config.ESP_Distance, function(val) Config.ESP_Distance = val end)
-    ESPTab:AddToggle("Team", "", Config.ESP_Team, function(val) Config.ESP_Team = val end)
-    ESPTab:AddToggle("Level", "", Config.ESP_Level, function(val) Config.ESP_Level = val end)
-    ESPTab:AddToggle("Bounty", "", Config.ESP_Bounty, function(val) Config.ESP_Bounty = val end)
-    ESPTab:AddToggle("Ken Active", "", Config.ESP_KenActive, function(val) Config.ESP_KenActive = val end)
-    ESPTab:AddToggle("Pvp State", "", Config.ESP_PvpState, function(val) Config.ESP_PvpState = val end)
+    MovementTab:AddSection("Flash Step & Teleport:", LucideIcons.Soru)
+    MovementTab:AddToggle("Infinite Soru", "", Config.InfiniteSoru, function(val)
+        Config.InfiniteSoru = val
+        if val and Soru.PatchInfiniteSoruGC then Soru.PatchInfiniteSoruGC(true) end
+    end)
+    MovementTab:AddToggle("Bypass TP (Portals)", "", Config.BypassTP, function(val)
+        Config.BypassTP = val
+    end)
 
-    -- [TAB 4: RAGE -> BOUNTY HUNTING]
-    BountyTab:AddSection("Bounty Hunting:", LucideIcons.BountyHunting)
-    BountyTab:AddNote("Note bounty hunting comeing soon :)")
+    -- [TAB 4: VISUALS] (Target Line/Sphere, 7-Layer Ken ESP, White Screen & FPS Boost)
+    VisualsTab:AddSection("Visualize:", LucideIcons.Visualize)
+    VisualsTab:AddToggle("Draw Red Line", "", Config.DrawRedLine, function(val) Config.DrawRedLine = val end)
+    VisualsTab:AddToggle("Draw Sphere", "", Config.DrawSphere, function(val) Config.DrawSphere = val end)
 
-    -- [TAB 5: RAGE -> KEY BIND]
+    VisualsTab:AddSection("ESP:", LucideIcons.ESP)
+    VisualsTab:AddToggle("Name", "", Config.ESP_Name, function(val) Config.ESP_Name = val end)
+    VisualsTab:AddToggle("Health", "", Config.ESP_Health, function(val) Config.ESP_Health = val end)
+    VisualsTab:AddToggle("Distance", "", Config.ESP_Distance, function(val) Config.ESP_Distance = val end)
+    VisualsTab:AddToggle("Team", "", Config.ESP_Team, function(val) Config.ESP_Team = val end)
+    VisualsTab:AddToggle("Level", "", Config.ESP_Level, function(val) Config.ESP_Level = val end)
+    VisualsTab:AddToggle("Bounty", "", Config.ESP_Bounty, function(val) Config.ESP_Bounty = val end)
+    VisualsTab:AddToggle("Ken Active", "", Config.ESP_KenActive, function(val) Config.ESP_KenActive = val end)
+    VisualsTab:AddToggle("Pvp State", "", Config.ESP_PvpState, function(val) Config.ESP_PvpState = val end)
+
+    VisualsTab:AddSection("Performance:", LucideIcons.Misc)
+    VisualsTab:AddToggle("White Screen", "", Config.WhiteScreen, function(val)
+        Config.WhiteScreen = val
+        if UI.WhiteScreenFrame then UI.WhiteScreenFrame.Visible = val end
+        pcall(function() RunService:Set3dRenderingEnabled(not val) end)
+    end)
+    VisualsTab:AddToggle("FPS Boost", "", Config.FPSBoost, function(val)
+        Config.FPSBoost = val
+        if val then
+            pcall(function()
+                settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+                Lighting.GlobalShadows            = false
+                Lighting.FogEnd                   = 9e9
+                for _, v in ipairs(Workspace:GetDescendants()) do
+                    if v:IsA("ParticleEmitter") or v:IsA("Trail") or v:IsA("Smoke") or v:IsA("Fire") or v:IsA("Sparkles") then
+                        v.Enabled = false
+                    elseif v:IsA("BasePart") then
+                        v.Material    = Enum.Material.SmoothPlastic
+                        v.Reflectance = 0
+                    end
+                end
+            end)
+        end
+    end)
+
+    -- [SETTINGS -> KEY BIND]
     KeyBindTab:AddSection("Keybinds:", LucideIcons.KeyBind)
     KeyBindTab:AddDropdown("Toggle UI", "", { "RightControl", "LeftControl", "RightShift", "Insert" }, Config.Key_ToggleUI.Name, function(val)
         Config.Key_ToggleUI = Enum.KeyCode[val] or Enum.KeyCode.RightControl
@@ -6061,7 +6098,7 @@ do
         Config.Key_SkipTarget = Enum.KeyCode[val] or Enum.KeyCode.G
     end)
 
-    -- [TAB 6: RAGE -> MISC]
+    -- [SETTINGS -> MISC]
     MiscTab:AddSection("Configuration:", LucideIcons.Refresh)
     MiscTab:AddButton("Save Options", "", "Save", function()
         local ok = Core.SaveConfiguration()
@@ -6075,6 +6112,8 @@ do
         Core.ResetConfigToDefaults()
         for _, tRef in ipairs(AllToggleRefs) do tRef.Set(false, false) end
         if UI.SpeedSliderRef then UI.SpeedSliderRef.Set(Config.SpeedMultiply) end
+        if UI.JumpSliderRef then UI.JumpSliderRef.Set(Config.JumpPowerValue) end
+        if UI.AimTargetDropRef then UI.AimTargetDropRef.Set(Config.AimTarget) end
         if UI.AimRangeSliderRef then UI.AimRangeSliderRef.Set(Config.AimRange, Config.AimRangeUnlimited) end
         if UI.SetAutoSafeMode then UI.SetAutoSafeMode(false, false) end
         if UI.SyncIgnoreFriendsUI then UI.SyncIgnoreFriendsUI() end
@@ -6095,34 +6134,7 @@ do
         UI.Notify("Config Reset", "Restored defaults (1200 studs, all toggles OFF).", 2.2)
     end)
 
-    MiscTab:AddSection("Utilities:", LucideIcons.Misc)
-    MiscTab:AddToggle("Infinite Soru", "", Config.InfiniteSoru, function(val)
-        Config.InfiniteSoru = val
-        if val and Soru.PatchInfiniteSoruGC then Soru.PatchInfiniteSoruGC(true) end
-    end)
-    MiscTab:AddToggle("White Screen", "", Config.WhiteScreen, function(val)
-        Config.WhiteScreen = val
-        if UI.WhiteScreenFrame then UI.WhiteScreenFrame.Visible = val end
-        pcall(function() RunService:Set3dRenderingEnabled(not val) end)
-    end)
-    MiscTab:AddToggle("FPS Boost", "", Config.FPSBoost, function(val)
-        Config.FPSBoost = val
-        if val then
-            pcall(function()
-                settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
-                Lighting.GlobalShadows            = false
-                Lighting.FogEnd                   = 9e9
-                for _, v in ipairs(Workspace:GetDescendants()) do
-                    if v:IsA("ParticleEmitter") or v:IsA("Trail") or v:IsA("Smoke") or v:IsA("Fire") or v:IsA("Sparkles") then
-                        v.Enabled = false
-                    elseif v:IsA("BasePart") then
-                        v.Material    = Enum.Material.SmoothPlastic
-                        v.Reflectance = 0
-                    end
-                end
-            end)
-        end
-    end)
+    MiscTab:AddSection("Server & Team:", LucideIcons.Misc)
     MiscTab:AddButton("Join Pirates", "", "Pirates", function() Core.SetPlayerTeam("Pirates") end)
     MiscTab:AddButton("Join Marines", "", "Marines", function() Core.SetPlayerTeam("Marines") end)
     MiscTab:AddButton("Server Hop", "", "Hop", function()
@@ -6135,16 +6147,16 @@ do
 
     SelectTab("General")
 end
--- <<<<<<<<<<<<<<<<<<<< [SECTION 8 END: 6-TAB GLASS WINDOW, FIXED X HIDE BUTTON & 200-STEP UNLIMITED STUD BAR] <<<<<<<<<<<<<<<<<<<<
+-- <<<<<<<<<<<<<<<<<<<< [SECTION 8 END: MAIN GLASS WINDOW] <<<<<<<<<<<<<<<<<<<<
 -- ============================================================================
--- [PART 3 / 8] BLOX FRUIT-PVP — CLEAN MASTER EDITION (v14 / UPDATE 31)
--- Sections: [SECTION 9]   Terrain-Anchored Red Line, Fixed Sphere & 7-Layer Ken ESP
---           [SECTION 10A] Old-Script 68-Stud / 0.02s 360° Attack Aura (Restored)
---           [SECTION 10B] Red-Line Silent Soru (Native Isolation) & Infinite Soru
---           [SECTION 11]  Isolated Movement-Only Anti-Stun (Flight & Air-Jump Safe)
+-- [PART 3 / 5] BLOX FRUIT-PVP — UNIFIED REBUILD (v15 / UPDATE 31)
+-- Sections  : [SECTION 9]   Terrain-Anchored Red Line, Dynamic Sphere & 7-Layer Ken ESP
+--             [SECTION 10A] 68-Stud / 0.02s 360° Attack Aura (Player / Mob / Both Synced)
+--             [SECTION 10B] Red-Line Silent Soru (Native Isolation) & Infinite Soru
+--             [SECTION 11]  Isolated Movement-Only Anti-Stun (Flight & Air-Jump Safe)
 -- ============================================================================
 
--- >>>>>>>>>>>>>>>>>>>> [SECTION 9 START: TERRAIN-ANCHORED RED LINE, FIXED SPHERE & 7-LAYER KEN ESP] >>>>>>>>>>>>>>>>>>>>
+-- >>>>>>>>>>>>>>>>>>>> [SECTION 9 START: TERRAIN-ANCHORED RED LINE, DYNAMIC SPHERE & 7-LAYER KEN ESP] >>>>>>>>>>>>>>>>>>>>
 do
     local TargetSphereAdorn = Instance.new("SphereHandleAdornment")
     TargetSphereAdorn.Name         = "BFTargetSphere"
@@ -6156,7 +6168,7 @@ do
     TargetSphereAdorn.Visible      = false
     TargetSphereAdorn.Parent       = VisualsFolder
 
-    -- Terrain-anchored adornment: never frustum-culled in Lock View / close zoom, zero vibration
+    -- Terrain-anchored box adornment: zero vibration, never frustum-culled in Lock View / close zoom
     local TargetLineAdorn = Instance.new("BoxHandleAdornment")
     TargetLineAdorn.Name         = "BFTargetLine"
     TargetLineAdorn.Color3       = Theme.VisualRed
@@ -6190,14 +6202,13 @@ do
         if targetObj then
             local ok = Core.ValidateTargetInStuds(targetObj, myHrp.Position, maxStuds, true)
             if not ok then
-                targetObj = Core.GetBestTarget()
+                targetObj              = Core.GetBestTarget()
                 State.VisualLineTarget = targetObj
                 State.CurrentTarget    = targetObj
             end
         elseif maxStuds > 0 then
-            targetObj = Core.GetBestTarget()
+            targetObj              = Core.GetBestTarget()
             State.VisualLineTarget = targetObj
-            State.CurrentTarget    = targetObj
         end
 
         local tChar = targetObj and Core.GetCharacter(targetObj)
@@ -6390,11 +6401,13 @@ do
         SingleESPBillboard.Adornee = nil
     end
 end
--- <<<<<<<<<<<<<<<<<<<< [SECTION 9 END: TERRAIN-ANCHORED RED LINE, FIXED SPHERE & 7-LAYER KEN ESP] <<<<<<<<<<<<<<<<<<<<
+-- <<<<<<<<<<<<<<<<<<<< [SECTION 9 END: TERRAIN-ANCHORED RED LINE, DYNAMIC SPHERE & 7-LAYER KEN ESP] <<<<<<<<<<<<<<<<<<<<
 
 
--- >>>>>>>>>>>>>>>>>>>> [SECTION 10A START: OLD-SCRIPT 68-STUD / 0.02s 360° ATTACK AURA (RESTORED)] >>>>>>>>>>>>>>>>>>>>
+-- >>>>>>>>>>>>>>>>>>>> [SECTION 10A START: 68-STUD / 0.02s 360° ATTACK AURA (PLAYER / MOB / BOTH)] >>>>>>>>>>>>>>>>>>>>
 do
+    local unpackFn = unpack or table.unpack
+
     function Core.GetCombatActiveController()
         if State.CachedCombatCtrl and (os.clock() - (State.LastCombatCtrlScan or 0) < 3.5) then
             return State.CachedCombatCtrl
@@ -6550,6 +6563,7 @@ do
     function Aura.ExecuteFastAttack()
         if not Config.AttackAura or not State.IsLocalAlive or State.AutoSafeActive or AntiHacker.Active then return end
         if Config.AntiStun and AntiStun.IsStunned then return end
+        if SilentAim.IsFlightActive and SilentAim.IsFlightActive() then return end
         if (SilentAim.IsHoldingSkill and SilentAim.IsHoldingSkill()) or (os.clock() - (State.LastSkillFireTick or 0) < 0.32) then
             return
         end
@@ -6604,7 +6618,7 @@ do
                 othersEnemies,
                 [6] = NetHitAuth.SessionHex
             }
-            pcall(function() NetHitAuth.Remote:FireServer(unpack(obfArgs, 1, 6)) end)
+            pcall(function() NetHitAuth.Remote:FireServer(unpackFn(obfArgs, 1, 6)) end)
         end
 
         local leftClickRemote = equippedTool:FindFirstChild("LeftClickRemote")
@@ -6634,7 +6648,7 @@ do
         Aura.Stop()
     end
 end
--- <<<<<<<<<<<<<<<<<<<< [SECTION 10A END: OLD-SCRIPT 68-STUD / 0.02s 360° ATTACK AURA (RESTORED)] <<<<<<<<<<<<<<<<<<<<
+-- <<<<<<<<<<<<<<<<<<<< [SECTION 10A END: 68-STUD / 0.02s 360° ATTACK AURA] <<<<<<<<<<<<<<<<<<<<
 
 
 -- >>>>>>>>>>>>>>>>>>>> [SECTION 10B START: RED-LINE SILENT SORU (NATIVE ISOLATION) & INFINITE SORU] >>>>>>>>>>>>>>>>>>>>
@@ -7678,9 +7692,11 @@ do
 end
 -- <<<<<<<<<<<<<<<<<<<< [SECTION 11 END: ISOLATED MOVEMENT-ONLY ANTI-STUN] <<<<<<<<<<<<<<<<<<<<
 -- ============================================================================
--- [PART 4 / 8] BLOX FRUIT-PVP — CLEAN MASTER EDITION (v14 / UPDATE 31)
--- Sections: [SECTION 12A] Silent Aim Core ([12.1] -> [12.7])
--- (5-Layer Automatic F-Move Detector, Update 31 Ballistics, Tracker & 3D Predictor)
+-- [PART 4 / 5] BLOX FRUIT-PVP — UNIFIED REBUILD (v15 / UPDATE 31)
+-- Sections  : [SECTION 12A]   Silent Aim Core, 5-Layer F-Move Detector, Ballistics & 3D Predictor
+--             [SECTION 12B-1] Anti-Stuck Flight Tracker, Drag-Free Rotator & Clean Aim Router
+--             [SECTION 12B-2] 5-Channel Lock-View-Safe Hook Layer (Dynamic RS.Mouse + Remotes)
+--             [SECTION 12B-3] Self-Healing Watchdog, Cache Engine & All-Device InputGuard
 -- ============================================================================
 
 -- >>>>>>>>>>>>>>>>>>>> [SECTION 12A START: SILENT AIM CORE, 5-LAYER F-MOVE DETECTOR, BALLISTICS & PREDICTOR] >>>>>>>>>>>>>>>>>>>>
@@ -7898,7 +7914,6 @@ do
     SA_WallParams.FilterType  = Enum.RaycastFilterType.Exclude
     SA_WallParams.IgnoreWater = true
 
-    -- Shared modular bridge consumed by Parts 5, 6 & 7 ([SECTION 12B])
     SilentAim._Ctx = {
         GuiService               = GuiService,
         Stats                    = Stats,
@@ -8089,11 +8104,7 @@ do
         return nil, wName, wType
     end
 
-    -- ========================================================================
-    -- 5-LAYER AUTOMATIC F-MOVE DAMAGE DETECTOR (ZERO TOGGLE NEEDED)
-    -- Non-damaging F flights (Love Flamingo, Light, Portal, Flame, etc.) are
-    -- NEVER aimed; damaging F attacks (Venom, Kitsune, Dough, Dragon, etc.) ARE.
-    -- ========================================================================
+    -- 5-Layer Automatic F-Move Damage Detector (Non-damaging flights NEVER aimed)
     do
         local SkillSharedCache      = {}
         local SkillSharedMissAt     = {}
@@ -9367,11 +9378,7 @@ do
     end
 end
 -- <<<<<<<<<<<<<<<<<<<< [SECTION 12A END: SILENT AIM CORE, 5-LAYER F-MOVE DETECTOR, BALLISTICS & PREDICTOR] <<<<<<<<<<<<<<<<<<<<
--- ============================================================================
--- [PART 5 / 8] BLOX FRUIT-PVP — CLEAN MASTER EDITION (v14 / UPDATE 31)
--- Sections: [SECTION 12B - PART 1] ([12.8] -> [12.9])
--- (Anti-Stuck Flight Tracker, Drag-Free Rotator, Exact Caller Filter & Unlimited-Ready Aim Routing)
--- ============================================================================
+
 
 -- >>>>>>>>>>>>>>>>>>>> [SECTION 12B-1 START: FLIGHT TRACKER, DRAG-FREE ROTATOR & CLEAN AIM ROUTING] >>>>>>>>>>>>>>>>>>>>
 do
@@ -9394,11 +9401,7 @@ do
     local SA_Cache                = Ctx.SA_Cache
     local FastHook                = Ctx.FastHook
 
-    -- ========================================================================
-    -- ANTI-STUCK FLIGHT & MOUNT TRACKER (NEVER LOCKS SILENT AIM MID-FIGHT)
-    -- - Checks only real velocity/position movers (NEVER BodyGyro).
-    -- - Auto-clears on landing, pressing Z/X/C/V/M1, or leaving flight.
-    -- ========================================================================
+    -- Anti-Stuck Flight & Mount Tracker
     local function HasActiveFlightMoverOnHRP(hrp)
         if not hrp then return false end
         for _, child in ipairs(fnGetChildren(hrp)) do
@@ -9431,7 +9434,6 @@ do
             return false
         end
 
-        -- Layer 1 instant check: Love Flamingo / Mount / Ride / Seat -> pure flight
         if Ballistics.HasPureFlightMountOnChar(myChar) then
             SA_State.FlightBlocked       = true
             SA_State.FMoveBlockedNow     = true
@@ -9501,8 +9503,6 @@ do
 
     -- ========================================================================
     -- [12.8] DRAG-FREE, AIR-JUMP-SAFE & LOCK-VIEW-SAFE SKILL GYRO ROTATOR
-    -- - ZERO BodyVelocity / LinearVelocity tampering (character NEVER dragged).
-    -- - ZERO Humanoid.AutoRotate locking (Lock View / Shift Lock 100% intact).
     -- ========================================================================
     function SilentAim.RestoreAutoRotate()
         if SA_State.SkillAutoRotateLocked then
@@ -9693,7 +9693,6 @@ do
     end
 
     function SilentAim.Clear()
-        -- Detach RS.Mouse proxy immediately so Blox Fruits Mobile Lock View (Green Dot) stays 100% vanilla!
         if type(Hooks.SetRSMouseProxyEnabled) == "function" then
             Hooks.SetRSMouseProxyEnabled(false)
         end
@@ -9885,10 +9884,7 @@ do
         Hooks.OnConfirmedAttackFire("Skill", duration or 0.16)
     end
 
-    -- ========================================================================
-    -- EXACT CALLER FILTER (NEVER BLOCKS BLOX FRUITS *Controller SCRIPTS!)
-    -- + SKY-TAP-SAFE VECTOR REWRITER + UNLIMITED RANGE + FULL NET REMOTES
-    -- ========================================================================
+    -- Exact Caller Filter + Sky-Tap-Safe Vector Rewriter + Unlimited Range
     do
         local getCallingScriptFn = (type(getcallingscript) == "function") and getcallingscript or nil
 
@@ -9916,7 +9912,6 @@ do
             return false
         end
 
-        -- Exact Roblox Camera / Movement / Soru / Geppo modules ONLY (NO "control" substring bug!)
         local EXCLUDED_EXACT = {
             CameraModule = true, BaseCamera = true, ClassicCamera = true, Poppercam = true,
             Invisicam = true, ZoomController = true, CameraInput = true, ControlModule = true,
@@ -10028,7 +10023,6 @@ do
             return false
         end
 
-        -- Handles unit directions, relative velocity vectors (no particle burst), AND sky/water taps up to 50,000 studs
         local function RewriteVector3Safe(v, aimPos, aimUnit, rootPos)
             if v.X ~= v.X or v.Y ~= v.Y or v.Z ~= v.Z then return nil end
             local vMag = v.Magnitude
@@ -10136,7 +10130,6 @@ do
             local eqTool = HookState.EquippedTool
             local now    = os.clock()
 
-            -- Always track F / Z / X / C / V skill signals even when Silent Aim is OFF
             if n >= 1 and type(args[1]) == "string" then
                 local cmdLow = string.lower(args[1])
                 if cmdLow == "f" then
@@ -10165,7 +10158,6 @@ do
             if not HookState.Active or (HookState.HasCombatTool ~= true and not Config.CameraLock) then return false end
             if not SilentAim.IsTargetValid() or Hooks.IsBypassedActionNow() then return false end
 
-            -- Clean Fruit M1 (Venom / Dragon / Kitsune / Yeti / T-Rex) synced to Stud Slider / Unlimited
             if iName == "LeftClickRemote" then
                 if not Config.CameraLock and not SilentCfg.AllowFruitM1 then return false end
                 if not Hooks.IsSilentHookReady(false, false) then return false end
@@ -10316,11 +10308,7 @@ do
     end
 end
 -- <<<<<<<<<<<<<<<<<<<< [SECTION 12B-1 END: FLIGHT TRACKER, DRAG-FREE ROTATOR & CLEAN AIM ROUTING] <<<<<<<<<<<<<<<<<<<<
--- ============================================================================
--- [PART 6 / 8] BLOX FRUIT-PVP — CLEAN MASTER EDITION (v14 / UPDATE 31)
--- Sections: [SECTION 12B - PART 2] ([12.10])
--- (Dynamic Lock-View-Safe RS.Mouse Proxy, PlayerMouse, Util/Moveset, Camera Rays & Remotes)
--- ============================================================================
+
 
 -- >>>>>>>>>>>>>>>>>>>> [SECTION 12B-2 START: CLEAN 5-CHANNEL HOOK LAYER (LOCK-VIEW-SAFE)] >>>>>>>>>>>>>>>>>>>>
 do
@@ -10360,12 +10348,7 @@ do
         end
     end
 
-    -- ========================================================================
-    -- CHANNEL 1: DYNAMIC ReplicatedStorage.Mouse PROXY (100% VANILLA WHEN OFF)
-    -- - Starts detached and detaches whenever Silent Aim & Camera Lock are OFF/idle,
-    --   keeping Blox Fruits Mobile Lock View (Green Dot) 100% native!
-    -- - Never falls back to LocalPlayer:GetMouse() (which breaks mobile Lock View).
-    -- ========================================================================
+    -- CHANNEL 1: Dynamic ReplicatedStorage.Mouse Proxy (100% Vanilla When OFF/Idle)
     do
         local rsMouseTbl = HookState.RSMouseTable
         if type(rsMouseTbl) ~= "table" then
@@ -10521,16 +10504,13 @@ do
                 end
             end
 
-            -- Start cleanly detached so native Lock View (Green Dot) is 100% untouched on load
             Hooks.SetRSMouseProxyEnabled(false)
         else
             function Hooks.SetRSMouseProxyEnabled() end
         end
     end
 
-    -- ========================================================================
-    -- CHANNEL 2: PlayerMouse __index HOOK (HOT-SWAPPABLE)
-    -- ========================================================================
+    -- CHANNEL 2: PlayerMouse __index Hook (Hot-Swappable)
     do
         local MOUSE_KEYS = { Hit = true, Target = true, Origin = true, UnitRay = true }
 
@@ -10580,9 +10560,7 @@ do
         end
     end
 
-    -- ========================================================================
     -- CHANNEL 3: Util / MovesetUtil / CombatUtil Aim Helper Hooks
-    -- ========================================================================
     do
         if type(hookfunction) == "function" then
             HookState.HookedUtilFns = HookState.HookedUtilFns or setmetatable({}, { __mode = "k" })
@@ -10677,7 +10655,7 @@ do
                     if gmp then ScanModuleForAimHelpers(gmp) end
                 end
 
-                local mu = fnFindFirstChild(ReplicatedStorage, "MovesetUtil")
+                local mu     = fnFindFirstChild(ReplicatedStorage, "MovesetUtil")
                 local aimMod = mu and fnFindFirstChild(mu, "Aim")
                 if aimMod then ScanModuleForAimHelpers(aimMod) end
 
@@ -10701,12 +10679,7 @@ do
         end
     end
 
-    -- ========================================================================
-    -- CHANNELS 4 & 5: CLEAN __namecall HOOK (ZERO Workspace:Raycast HIJACK!)
-    -- - Channel 4: Camera:ViewportPointToRay / ScreenPointToRay (Lock View + Camera Lock + Silent Aim)
-    -- - Channel 5: FireServer / InvokeServer Aim Redirect + F-Move Tracker + NetHitAuth
-    -- - Workspace:Raycast & FindPartOnRay* are 100% UNTOUCHED -> Air Jump & Fruit VFX NEVER break!
-    -- ========================================================================
+    -- CHANNELS 4 & 5: Clean __namecall Hook (ZERO Workspace:Raycast hijack -> Air Jump & Fruit VFX 100% safe)
     do
         if hookmetamethod and not HookState.NamecallHookInstalled then
             local okNC, prevNC = pcall(function()
@@ -10798,12 +10771,8 @@ do
         SilentAim.RestoreAutoRotate()
     end)
 end
--- <<<<<<<<<<<<<<<<<<<< [SECTION 12B-2 END: CLEAN 5-CHANNEL HOOK LAYER (LOCK-VIEW-SAFE)] <<<<<<<<<<<<<<<<<<<<
--- ============================================================================
--- [PART 7 / 8] BLOX FRUIT-PVP — CLEAN MASTER EDITION (v14 / UPDATE 31)
--- Sections: [SECTION 12B - PART 3] ([12.11] -> [12.12])
--- (Self-Healing Watchdog, 0->5000->Unlimited CacheEngine, Dynamic RS.Mouse Sync & InputGuard)
--- ============================================================================
+-- <<<<<<<<<<<<<<<<<<<< [SECTION 12B-2 END: CLEAN 5-CHANNEL HOOK LAYER] <<<<<<<<<<<<<<<<<<<<
+
 
 -- >>>>>>>>>>>>>>>>>>>> [SECTION 12B-3 START: LIVE CACHE ENGINE, WATCHDOG, INPUT GUARD & PUBLIC API] >>>>>>>>>>>>>>>>>>>>
 do
@@ -10828,10 +10797,7 @@ do
     local HookState               = Ctx.HookState
 
     -- ========================================================================
-    -- [12.11] SELF-HEALING WATCHDOG + LIVE CACHE ENGINE (0 -> 5000 -> UNLIMITED)
-    -- - Detaches RS.Mouse proxy whenever OFF/idle -> Mobile Lock View stays 100% native.
-    -- - Auto-unsticks Soru / Dash / Mobile Hold flags so Silent Aim never dies mid-fight.
-    -- - Routes 100% of mobile screen taps straight to locked target during Camera Lock.
+    -- [12.11] SELF-HEALING WATCHDOG + LIVE CACHE ENGINE (Player / Mob / Both)
     -- ========================================================================
     local NON_COMBAT_EXACT = {
         compass = true, chalice = true, goblet = true, torch = true,
@@ -10989,7 +10955,6 @@ do
     function CacheEngine.Update(now)
         now = now or os.clock()
 
-        -- Watchdog 1: Auto-unstick expired Soru / Dash flags
         if SA_State.IsSoruKeyDown and now > ((SA_State.SoruGraceEndTick or 0) + 0.35) then
             SA_State.IsSoruKeyDown = false
             FastHook.IsSoruDown    = false
@@ -10998,7 +10963,6 @@ do
             SA_State.IsNormalDashing = false
         end
 
-        -- Watchdog 2: Auto-unstick mobile hold flag if finger lifted off-screen (> 4.5s without real tool.Holding)
         if SA_State.IsChargingHold or SA_State.IsHoldingMobileSkill then
             if (SA_State.HoldStartedTick or 0) == 0 then
                 SA_State.HoldStartedTick = now
@@ -11011,7 +10975,6 @@ do
             SA_State.HoldStartedTick = 0
         end
 
-        -- Watchdog 3: Keep LocalMouse, Camera & AutoRotate healthy
         if not HookState.LocalMouse then
             pcall(function() HookState.LocalMouse = LocalPlayer:GetMouse() end)
         end
@@ -11060,7 +11023,6 @@ do
 
         local flightActiveNow = SilentAim.IsFlightActive()
 
-        -- Hold-Release Detector (CDK X / charged skills without locking AutoRotate)
         local hObj       = eqTool and fnFindFirstChild(eqTool, "Holding")
         local toolHoldOn = (hObj ~= nil and fnIsA(hObj, "BoolValue") and hObj.Value == true)
         HookState.ToolHolding = toolHoldOn
@@ -11077,14 +11039,12 @@ do
         end
         SA_State.WasToolHolding = toolHoldOn
 
-        -- 100% passive when OFF or when Stud Range is set to 0
         local maxStuds = Core.GetEffectiveAimRange(Config.TPToTarget)
         if not BF.IsAnyAimRoutingEnabled() or State.AutoSafeActive or AntiHacker.Active or maxStuds <= 0 then
             ClearAndDetachIfNeeded()
             return
         end
 
-        -- Pick live target (synced with Sticky Target, Radar & Stud Range / Unlimited)
         local target = nil
         if Config.CameraLock then
             local lockT = State.LockedTarget
@@ -11121,7 +11081,6 @@ do
             return
         end
 
-        -- Sample kinematics & compute 3D intercept
         local sample     = Tracker.Sample(target, tChar, tRoot, now)
         local shotOrigin = ComputeShotOrigin(myChar, myHrp, eqTool, cam)
         local usingSkill = (toolKind ~= "Gun")
@@ -11148,7 +11107,6 @@ do
         local hitCF  = CFrame.lookAt(predPos, predPos + uDir)
         local origCF = (diff.Magnitude > 0.01) and CFrame.lookAt(shotOrigin, predPos) or myHrp.CFrame
 
-        -- Update Cache
         SA_Cache.Active        = true
         SA_Cache.IsCamLockMode = (Config.CameraLock == true)
         SA_Cache.TargetObj     = target
@@ -11168,7 +11126,6 @@ do
         SA_Cache.CameraPos     = cam and cam.CFrame.Position or shotOrigin
         SA_Cache.LastUpdated   = now
 
-        -- Update FastHook Snapshot
         FastHook.Ready             = true
         FastHook.IsCamLockMode     = (Config.CameraLock == true)
         FastHook.IsAttacking       = SilentAim.IsAttackingNow()
@@ -11187,9 +11144,8 @@ do
         FastHook.OriginLookCF      = origCF
         FastHook.AimPart           = aimPart
 
-        -- Update HookState & dynamically enable RS.Mouse proxy ONLY while actively routing
-        local bypassed  = flightActiveNow or Hooks.IsBypassedActionNow()
-        local canRoute  = (not bypassed) and (hasTool or Config.CameraLock == true)
+        local bypassed = flightActiveNow or Hooks.IsBypassedActionNow()
+        local canRoute = (not bypassed) and (hasTool or Config.CameraLock == true)
 
         HookState.Active             = true
         HookState.ApplySkills        = SilentCfg.ApplySkills
@@ -11732,7 +11688,7 @@ do
     end
 
     -- ========================================================================
-    -- PUBLIC SILENT AIM ENGINE API (DRIVEN BY PART 8 MASTER LOOPS)
+    -- PUBLIC SILENT AIM ENGINE API (DRIVEN BY PART 5 MASTER LOOPS)
     -- ========================================================================
     function SilentAim.UpdateCache(now)
         CacheEngine.Update(now)
@@ -11753,12 +11709,17 @@ do
 end
 -- <<<<<<<<<<<<<<<<<<<< [SECTION 12B-3 END: LIVE CACHE ENGINE, WATCHDOG, INPUT GUARD & PUBLIC API] <<<<<<<<<<<<<<<<<<<<
 -- ============================================================================
--- [PART 8 / 8] BLOX FRUIT-PVP — CLEAN MASTER EDITION (v14 / UPDATE 31)
--- Sections: [SECTION 13] Guarded Master Loops, Double-Damped Smooth Camera Lock,
---           Pre-Physics Walk On Water, TP Engine, 0.02s Attack Aura, Inputs & Shutdown
+-- [PART 5 / 5] BLOX FRUIT-PVP — UNIFIED REBUILD (v15 / UPDATE 31)
+-- Sections  : [SECTION 13.1] Character Lifecycle, Auto-Rehook & Team Persistence
+--             [SECTION 13.2] Shake-Free Camera Lock, Smooth Red Line & Silent Step
+--             [SECTION 13.3] Pre-Physics Zero-Drop Walk On Water, TP, Speed & Anti-Stun
+--             [SECTION 13.4] Heartbeat: Auto Haki/V3/V4, 0.02s Attack Aura, Soru & ESP
+--             [SECTION 13.5] Keybinds & Chat Commands
+--             [SECTION 13.6] End Tab "Movement" -> "Move" Toggle (Camera Lock & TP HUD Mover)
+--             [SECTION 13.7] Anti-AFK & Full Clean Shutdown (__BFHubStop)
 -- ============================================================================
 
--- >>>>>>>>>>>>>>>>>>>> [SECTION 13 START: GUARDED MASTER LOOPS, SMOOTH CAMERA LOCK, INPUTS & SHUTDOWN] >>>>>>>>>>>>>>>>>>>>
+-- >>>>>>>>>>>>>>>>>>>> [SECTION 13 START: MASTER LOOPS, HUD MOVE TAB & SHUTDOWN] >>>>>>>>>>>>>>>>>>>>
 do
     -- ========================================================================
     -- [13.1] CHARACTER LIFECYCLE, AUTO-REHOOK & TEAM PERSISTENCE
@@ -11849,8 +11810,10 @@ do
 
             if Config.JumpPower then
                 pcall(function()
-                    hum.UseJumpPower = true
-                    hum.JumpPower    = Config.JumpPowerValue or 115
+                    if not (char:GetAttribute("Transformed") == true or char:GetAttribute("BeastForm") == true) then
+                        hum.UseJumpPower = true
+                        hum.JumpPower    = Config.JumpPowerValue or 115
+                    end
                 end)
             end
         end)
@@ -11891,9 +11854,6 @@ do
 
     -- ========================================================================
     -- [13.2] DOUBLE-DAMPED SHAKE-FREE CAMERA LOCK, SMOOTH RED LINE & SILENT STEP
-    -- - Separates ultra-smooth visual camera tracking (zero jitter/shake)
-    --   from crisp attack routing (State.CameraLockedPoint) so mobile & PC
-    --   attacks still hit dead-center while the camera stays rock-steady!
     -- ========================================================================
     do
         local camVisualAimPos = nil
@@ -11935,7 +11895,6 @@ do
                 or tHrp
             local chestPos = aimPart.Position
 
-            -- Crisp predicted attack point for Silent Aim / Mobile tap routing
             local attackPt = chestPos
             local vel = Core.GetResolvedVelocity(target, aimPart, tHum)
             if vel and vel.Magnitude >= 5.5 then
@@ -11953,7 +11912,6 @@ do
                 attackPt = chestPos + leadVec
             end
 
-            -- Calm visual anchor (chest + gentle 25% velocity lead -> zero micro-shake!)
             local visualPt = chestPos:Lerp(attackPt, 0.25)
             return visualPt, attackPt
         end
@@ -12002,11 +11960,9 @@ do
                     return
                 end
 
-                -- Feed crisp predicted point directly to the 5-channel attack router
                 State.CameraLockedPoint = crispAttackPt
 
-                -- Smoothly track visual look point (snaps only on target switch or > 40-stud teleport)
-                local tKey = Core.GetTargetKey(target)
+                local tKey     = Core.GetTargetKey(target)
                 local switched = (not camVisualAimPos) or (lastCamLockKey ~= tKey) or ((rawVisualPt - camVisualAimPos).Magnitude > 40)
                 if switched then
                     camVisualAimPos = rawVisualPt
@@ -12016,22 +11972,19 @@ do
                     camVisualAimPos = camVisualAimPos:Lerp(rawVisualPt, aimAlpha)
                 end
 
-                -- Stable pivot & smoothed zoom distance (breaks the old feedback shake loop!)
                 local pivotPos = myHrp.Position + Vector3.new(0, 2.2, 0)
                 local toTgt    = camVisualAimPos - pivotPos
                 if toTgt.Magnitude < 1.2 then return end
 
-                local lookDir = toTgt.Unit
-                local baseZoom = math.clamp(State.SavedCamDist or 16, 10, 44)
+                local lookDir    = toTgt.Unit
+                local baseZoom   = math.clamp(State.SavedCamDist or 16, 10, 44)
                 local targetZoom = baseZoom
 
-                -- Smooth wall-clip check so camera never snaps in/out rapidly near walls
                 local rawBackVec = (-lookDir * baseZoom) + Vector3.new(0, 1.45, 0)
                 camWallRay.FilterDescendantsInstances = Core.BuildRaycastIgnoreList(Core.GetCharacter(target))
                 local hit = Workspace:Raycast(pivotPos, rawBackVec, camWallRay)
                 if hit and hit.Instance and hit.Instance.CanCollide and hit.Instance.Transparency < 0.72 then
-                    local safeD = math.clamp((hit.Position - pivotPos).Magnitude - 1.2, 5.5, baseZoom)
-                    targetZoom  = safeD
+                    targetZoom = math.clamp((hit.Position - pivotPos).Magnitude - 1.2, 5.5, baseZoom)
                 end
 
                 if not camZoomSmooth or switched then
@@ -12095,7 +12048,7 @@ do
     end))
 
     -- ========================================================================
-    -- [13.3] PRE-PHYSICS STEPPED: WALK ON WATER, 1-10 SPEED BOOST, TP ENGINE & ANTI-STUN
+    -- [13.3] PRE-PHYSICS STEPPED: ZERO-DROP WALK ON WATER, TP, SPEED & ANTI-STUN
     -- ========================================================================
     local SpeedCurveTable = {
         [1]  = 1.6875,
@@ -12201,7 +12154,6 @@ do
             return
         end
 
-        -- Clean up TP stabilizer & noclip when TPToTarget is OFF
         if State.TPSquareEngaged or State.TPStickyTarget ~= nil or State.NoclipWasActive then
             Core.ResetTPSquareOrbit()
             Core.UpdateTPStabilizer(false)
@@ -12231,10 +12183,10 @@ do
             end)
         end
 
-        -- 4. Calibrated 1-10 Speed Boost (35% classic step curve + thin-wall phase)
+        -- 4. Calibrated 1-10 Speed Boost (with thin-wall phase)
         if Config.SpeedBoost and not (Config.AntiStun and AntiStun.IsStunned) then
             pcall(function()
-                local md = myHum.MoveDirection
+                local md   = myHum.MoveDirection
                 local flat = Vector3.new(md.X, 0, md.Z)
                 if flat.Magnitude > 0.05 then
                     local moveDir = flat.Unit
@@ -12297,7 +12249,7 @@ do
             end
         end
 
-        -- 2. Live Target Selection & Top Banner Badge Update (Respects 0..5000..Unlimited Stud Bar!)
+        -- 2. Live Target Selection & Top Banner Badge Update
         if (now - lastTargetPollTick) >= 0.08 then
             lastTargetPollTick = now
             pcall(function()
@@ -12418,7 +12370,7 @@ do
             end)
         end
 
-        -- 12. Restored Old-Script 0.02s / 68-Stud 360° Attack Aura
+        -- 12. 68-Stud / 0.02s 360° Attack Aura
         if Config.AttackAura and (now - (State.LastAttackTick or 0)) >= math.clamp(tonumber(Config.FastAttackDelay) or 0.02, 0.015, 0.25) then
             State.LastAttackTick = now
             if Aura and Aura.ExecuteFastAttack then
@@ -12438,7 +12390,7 @@ do
     end))
 
     -- ========================================================================
-    -- [13.5] KEYBINDS (UI TOGGLE, CAMERA LOCK, TP TO TARGET, SKIP TARGET)
+    -- [13.5] KEYBINDS & CHAT COMMANDS (/e disspear, /e recover, /e newgui, /cmds)
     -- ========================================================================
     Core.TrackConn(UserInputService.InputBegan:Connect(function(input, gp)
         if not State.Running or gp or UserInputService:GetFocusedTextBox() ~= nil then return end
@@ -12468,9 +12420,6 @@ do
         end
     end))
 
-    -- ========================================================================
-    -- [13.6] CHAT COMMANDS (/e disspear, /e recover, /cmds + secret /e newgui)
-    -- ========================================================================
     local function HandleChatCommand(rawMsg)
         if not State.Running or type(rawMsg) ~= "string" then return end
         local msg = string.lower(string.gsub(rawMsg, "^%s*(.-)%s*$", "%1"))
@@ -12489,7 +12438,6 @@ do
             if UI.ScreenGui then UI.ScreenGui.Enabled = true end
             if UI.OpenNewGuiCommand then UI.OpenNewGuiCommand() end
         elseif msg == "/cmds" or msg == "/e cmds" then
-            -- Intentionally hides /e newgui
             if UI.Notify then UI.Notify("Chat Commands", "/e disspear | /e recover", 3.5) end
         end
     end
@@ -12509,6 +12457,359 @@ do
                 end
             end))
         end)
+    end
+
+    -- ========================================================================
+    -- [13.6] END TAB "Movement" -> SINGLE "Move" TOGGLE (MOVES ONLY CAMERA LOCK & TP BUTTONS)
+    -- - Toggle ON  : Lets you freely drag ONLY Camera Lock & TP To Target buttons
+    --                anywhere on screen (intercepts taps so moving never triggers them).
+    -- - Toggle OFF : Locks both buttons right where you placed them; normal taps resume!
+    -- ========================================================================
+    do
+        local ScreenGui   = UI.ScreenGui
+        local MainWindow  = UI.MainWindow
+        local CamLockBtn  = UI.CamLockBtn
+        local TPBtn       = UI.TPBtn
+        local MoveEnabled = false
+
+        -- Reparent Camera Lock & TP To Target directly into ScreenGui at their exact left-side spots
+        -- so each button can be dragged independently anywhere across the entire viewport
+        local function DetachQuickBtnForFreeMove(btn, defaultX, defaultY)
+            if not btn or not ScreenGui then return end
+            btn.Parent      = ScreenGui
+            btn.AnchorPoint = Vector2.new(0, 0)
+            btn.Position    = UDim2.fromOffset(defaultX, defaultY)
+            btn.ZIndex      = 56
+        end
+
+        DetachQuickBtnForFreeMove(CamLockBtn, 12, 96)
+        DetachQuickBtnForFreeMove(TPBtn, 12, 130)
+
+        -- Remove empty container once both buttons are detached cleanly
+        local oldHudHolder = ScreenGui and ScreenGui:FindFirstChild("FixedQuickHUD")
+        if oldHudHolder and #oldHudHolder:GetChildren() == 0 then
+            oldHudHolder:Destroy()
+        end
+
+        -- Create protective drag overlays (visible ONLY while "Move" is ON)
+        local MoveOverlays = {}
+
+        local function CreateLockedDragOverlay(targetBtn, tagName)
+            if not targetBtn or not ScreenGui then return nil end
+
+            local overlay = Instance.new("TextButton")
+            overlay.Name                   = tagName
+            overlay.AnchorPoint            = Vector2.new(0, 0)
+            overlay.Position               = targetBtn.Position
+            overlay.Size                   = targetBtn.Size
+            overlay.BackgroundColor3       = Theme.AccentCyan
+            overlay.BackgroundTransparency = 0.80
+            overlay.AutoButtonColor        = false
+            overlay.Active                 = true
+            overlay.Visible                = false
+            overlay.Text                   = ""
+            overlay.ZIndex                 = 70
+            overlay.Parent                 = ScreenGui
+
+            local oc = Instance.new("UICorner")
+            oc.CornerRadius = UDim.new(0, 7)
+            oc.Parent       = overlay
+
+            local osStroke = Instance.new("UIStroke")
+            osStroke.Color        = Theme.AccentCyan
+            osStroke.Thickness    = 1.6
+            osStroke.Transparency = 0.05
+            osStroke.Parent       = overlay
+
+            local activeInput = nil
+            local dragStart   = nil
+            local startOffX   = 0
+            local startOffY   = 0
+
+            Core.TrackConn(overlay.InputBegan:Connect(function(input)
+                if not MoveEnabled then return end
+                if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                    activeInput = input
+                    dragStart   = input.Position
+                    startOffX   = targetBtn.Position.X.Offset
+                    startOffY   = targetBtn.Position.Y.Offset
+                end
+            end))
+
+            Core.TrackConn(UserInputService.InputChanged:Connect(function(input)
+                if not MoveEnabled or not activeInput then return end
+                local isSameTouch = (activeInput.UserInputType == Enum.UserInputType.Touch and input == activeInput)
+                local isMouseMove = (activeInput.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseMovement)
+                if not isSameTouch and not isMouseMove then return end
+
+                local delta = input.Position - dragStart
+                local cam   = Workspace.CurrentCamera or Camera
+                local vp    = cam and cam.ViewportSize or Vector2.new(1280, 720)
+                local bw    = targetBtn.AbsoluteSize.X
+                local bh    = targetBtn.AbsoluteSize.Y
+                local clX   = math.clamp(math.floor(startOffX + delta.X), 4, math.max(4, vp.X - bw - 4))
+                local clY   = math.clamp(math.floor(startOffY + delta.Y), 4, math.max(4, vp.Y - bh - 4))
+                local newPos = UDim2.fromOffset(clX, clY)
+
+                targetBtn.Position = newPos
+                overlay.Position   = newPos
+            end))
+
+            Core.TrackConn(UserInputService.InputEnded:Connect(function(input)
+                if not activeInput then return end
+                if input == activeInput
+                    or (activeInput.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseButton1)
+                then
+                    activeInput = nil
+                    dragStart   = nil
+                end
+            end))
+
+            table.insert(MoveOverlays, { Overlay = overlay, Target = targetBtn })
+            return overlay
+        end
+
+        CreateLockedDragOverlay(CamLockBtn, "CamLockMoveOverlay")
+        CreateLockedDragOverlay(TPBtn, "TPMoveOverlay")
+
+        local function SetHudMoveMode(enabled, showNotif)
+            MoveEnabled = (enabled == true)
+            for _, entry in ipairs(MoveOverlays) do
+                if entry.Overlay and entry.Overlay.Parent and entry.Target and entry.Target.Parent then
+                    entry.Overlay.Position = entry.Target.Position
+                    entry.Overlay.Size     = entry.Target.Size
+                    entry.Overlay.Visible  = MoveEnabled
+                end
+            end
+            if showNotif and UI.Notify then
+                if MoveEnabled then
+                    UI.Notify("Move HUD [ON]", "Drag Camera Lock & TP To Target buttons freely.", 2.2)
+                else
+                    UI.Notify("Move HUD [LOCKED]", "Camera Lock & TP buttons locked in place!", 2.0)
+                end
+            end
+        end
+        UI.SetHudMoveMode = SetHudMoveMode
+
+        -- Inject the new "Movement" tab at the very end of the Sidebar + ContentArea
+        local Sidebar     = MainWindow and MainWindow:FindFirstChild("Sidebar")
+        local NavScroll   = Sidebar and Sidebar:FindFirstChildOfClass("ScrollingFrame")
+        local ContentArea = MainWindow and MainWindow:FindFirstChild("ContentArea")
+
+        if NavScroll and ContentArea then
+            local hudTabBtn = Instance.new("TextButton")
+            hudTabBtn.Name                   = "HUDMovementTabBtn"
+            hudTabBtn.LayoutOrder            = 999
+            hudTabBtn.Size                   = UDim2.new(1, 0, 0, 31)
+            hudTabBtn.BackgroundColor3       = Theme.TabActiveBg
+            hudTabBtn.BackgroundTransparency = 1
+            hudTabBtn.AutoButtonColor        = false
+            hudTabBtn.Text                   = ""
+            hudTabBtn.ZIndex                 = 13
+            hudTabBtn.Parent                 = NavScroll
+
+            local htc = Instance.new("UICorner")
+            htc.CornerRadius = UDim.new(0, 8)
+            htc.Parent       = hudTabBtn
+
+            local hudAccent = Instance.new("Frame")
+            hudAccent.AnchorPoint            = Vector2.new(0, 0.5)
+            hudAccent.Position               = UDim2.new(0, 3, 0.5, 0)
+            hudAccent.Size                   = UDim2.fromOffset(3, 16)
+            hudAccent.BackgroundColor3       = Theme.AccentCyan
+            hudAccent.BackgroundTransparency = 1
+            hudAccent.BorderSizePixel        = 0
+            hudAccent.ZIndex                 = 14
+            hudAccent.Parent                 = hudTabBtn
+
+            local hac = Instance.new("UICorner")
+            hac.CornerRadius = UDim.new(1, 0)
+            hac.Parent       = hudAccent
+
+            local hudIcon = Instance.new("ImageLabel")
+            hudIcon.AnchorPoint            = Vector2.new(0, 0.5)
+            hudIcon.Position               = UDim2.new(0, 12, 0.5, 0)
+            hudIcon.Size                   = UDim2.fromOffset(14, 14)
+            hudIcon.BackgroundTransparency = 1
+            hudIcon.Image                  = LucideIcons.Utility
+            hudIcon.ImageColor3            = Theme.TextSecondary
+            hudIcon.ZIndex                 = 14
+            hudIcon.Parent                 = hudTabBtn
+
+            local hudTitle = Instance.new("TextLabel")
+            hudTitle.Position               = UDim2.new(0, 33, 0, 0)
+            hudTitle.Size                   = UDim2.new(1, -36, 1, 0)
+            hudTitle.BackgroundTransparency = 1
+            hudTitle.Font                   = Enum.Font.GothamMedium
+            hudTitle.Text                   = "Movement"
+            hudTitle.TextColor3             = Theme.TextSecondary
+            hudTitle.TextSize               = 12
+            hudTitle.TextXAlignment         = Enum.TextXAlignment.Left
+            hudTitle.ZIndex                 = 14
+            hudTitle.Parent                 = hudTabBtn
+
+            local hudPage = Instance.new("ScrollingFrame")
+            hudPage.Name                   = "HUDMovementPage"
+            hudPage.Size                   = UDim2.fromScale(1, 1)
+            hudPage.BackgroundTransparency = 1
+            hudPage.BorderSizePixel        = 0
+            hudPage.ScrollBarThickness     = 3
+            hudPage.ScrollBarImageColor3   = Theme.AccentCyan
+            hudPage.CanvasSize             = UDim2.new(0, 0, 0, 0)
+            hudPage.AutomaticCanvasSize    = Enum.AutomaticSize.Y
+            hudPage.Visible                = false
+            hudPage.ZIndex                 = 12
+            hudPage.Parent                 = ContentArea
+
+            local hpPad = Instance.new("UIPadding")
+            hpPad.PaddingTop    = UDim.new(0, 10)
+            hpPad.PaddingBottom = UDim.new(0, 14)
+            hpPad.PaddingLeft   = UDim.new(0, 11)
+            hpPad.PaddingRight  = UDim.new(0, 11)
+            hpPad.Parent        = hudPage
+
+            local hpLayout = Instance.new("UIListLayout")
+            hpLayout.SortOrder = Enum.SortOrder.LayoutOrder
+            hpLayout.Padding   = UDim.new(0, 7)
+            hpLayout.Parent    = hudPage
+
+            -- Single Toggle Button inside this tab: "Move"
+            local moveCard = Instance.new("TextButton")
+            moveCard.Name                   = "Move_ToggleCard"
+            moveCard.LayoutOrder            = 1
+            moveCard.Size                   = UDim2.new(1, 0, 0, 52)
+            moveCard.BackgroundColor3       = Theme.CardBg
+            moveCard.BackgroundTransparency = Theme.CardTrans
+            moveCard.AutoButtonColor        = false
+            moveCard.Text                   = ""
+            moveCard.ZIndex                 = 13
+            moveCard.Parent                 = hudPage
+
+            local mcc = Instance.new("UICorner")
+            mcc.CornerRadius = UDim.new(0, 9)
+            mcc.Parent       = moveCard
+
+            local mcs = Instance.new("UIStroke")
+            mcs.Color        = Theme.CardStroke
+            mcs.Thickness    = 1
+            mcs.Transparency = 0.55
+            mcs.Parent       = moveCard
+
+            Core.TrackConn(moveCard.MouseEnter:Connect(function()
+                TweenService:Create(moveCard, TweenInfo.new(0.14), { BackgroundColor3 = Theme.CardHoverBg }):Play()
+                TweenService:Create(mcs, TweenInfo.new(0.14), { Transparency = 0.20 }):Play()
+            end))
+            Core.TrackConn(moveCard.MouseLeave:Connect(function()
+                TweenService:Create(moveCard, TweenInfo.new(0.14), { BackgroundColor3 = Theme.CardBg }):Play()
+                TweenService:Create(mcs, TweenInfo.new(0.14), { Transparency = 0.55 }):Play()
+            end))
+
+            local moveTitle = Instance.new("TextLabel")
+            moveTitle.Position               = UDim2.new(0, 14, 0, 8)
+            moveTitle.Size                   = UDim2.new(1, -60, 0, 18)
+            moveTitle.BackgroundTransparency = 1
+            moveTitle.Font                   = Enum.Font.GothamBold
+            moveTitle.Text                   = "Move"
+            moveTitle.TextColor3             = Theme.TextPrimary
+            moveTitle.TextSize               = 12
+            moveTitle.TextXAlignment         = Enum.TextXAlignment.Left
+            moveTitle.ZIndex                 = 14
+            moveTitle.Parent                 = moveCard
+
+            local moveSub = Instance.new("TextLabel")
+            moveSub.Position               = UDim2.new(0, 14, 0, 26)
+            moveSub.Size                   = UDim2.new(1, -60, 0, 20)
+            moveSub.BackgroundTransparency = 1
+            moveSub.Font                   = Enum.Font.Gotham
+            moveSub.Text                   = "Toggle ON to move ONLY Camera Lock & TP To Target buttons"
+            moveSub.TextColor3             = Theme.TextSecondary
+            moveSub.TextSize               = 10
+            moveSub.TextWrapped            = true
+            moveSub.TextXAlignment         = Enum.TextXAlignment.Left
+            moveSub.ZIndex                 = 14
+            moveSub.Parent                 = moveCard
+
+            local moveCheck = Instance.new("Frame")
+            moveCheck.AnchorPoint            = Vector2.new(1, 0.5)
+            moveCheck.Position               = UDim2.new(1, -14, 0.5, 0)
+            moveCheck.Size                   = UDim2.fromOffset(22, 22)
+            moveCheck.BackgroundColor3       = Theme.CheckboxOff
+            moveCheck.BackgroundTransparency = 0.25
+            moveCheck.ZIndex                 = 14
+            moveCheck.Parent                 = moveCard
+
+            local mchkC = Instance.new("UICorner")
+            mchkC.CornerRadius = UDim.new(0, 6)
+            mchkC.Parent       = moveCheck
+
+            local moveCheckIcon = Instance.new("ImageLabel")
+            moveCheckIcon.AnchorPoint            = Vector2.new(0.5, 0.5)
+            moveCheckIcon.Position               = UDim2.fromScale(0.5, 0.5)
+            moveCheckIcon.Size                   = UDim2.fromOffset(14, 14)
+            moveCheckIcon.BackgroundTransparency = 1
+            moveCheckIcon.Image                  = LucideIcons.Check
+            moveCheckIcon.ImageColor3            = Color3.fromRGB(255, 255, 255)
+            moveCheckIcon.ImageTransparency      = 1
+            moveCheckIcon.ZIndex                 = 15
+            moveCheckIcon.Parent                 = moveCheck
+
+            Core.TrackConn(moveCard.MouseButton1Click:Connect(function()
+                local nextState = not MoveEnabled
+                TweenService:Create(moveCheck, TweenInfo.new(0.15), {
+                    BackgroundColor3       = nextState and Theme.CheckboxOn or Theme.CheckboxOff,
+                    BackgroundTransparency = nextState and 0 or 0.25
+                }):Play()
+                TweenService:Create(moveCheckIcon, TweenInfo.new(0.15), {
+                    ImageTransparency = nextState and 0 or 1
+                }):Play()
+                SetHudMoveMode(nextState, true)
+            end))
+
+            local function SetHudTabSelected(selected)
+                hudPage.Visible = selected
+                TweenService:Create(hudTabBtn, TweenInfo.new(0.16), {
+                    BackgroundTransparency = selected and Theme.TabActiveTrans or 1
+                }):Play()
+                TweenService:Create(hudAccent, TweenInfo.new(0.16), {
+                    BackgroundTransparency = selected and 0 or 1
+                }):Play()
+                hudTitle.TextColor3 = selected and Theme.TextPrimary or Theme.TextSecondary
+                hudIcon.ImageColor3 = selected and Theme.AccentCyan or Theme.TextSecondary
+            end
+
+            -- Clicking the end "Movement" tab activates hudPage and unselects all other sidebar tabs cleanly
+            Core.TrackConn(hudTabBtn.MouseButton1Click:Connect(function()
+                for _, pageObj in ipairs(ContentArea:GetChildren()) do
+                    if pageObj:IsA("ScrollingFrame") and pageObj ~= hudPage then
+                        pageObj.Visible = false
+                    end
+                end
+                for _, navBtn in ipairs(NavScroll:GetChildren()) do
+                    if navBtn:IsA("TextButton") and navBtn ~= hudTabBtn and string.sub(navBtn.Name, -6) == "TabBtn" then
+                        TweenService:Create(navBtn, TweenInfo.new(0.16), { BackgroundTransparency = 1 }):Play()
+                        for _, sub in ipairs(navBtn:GetChildren()) do
+                            if sub:IsA("Frame") then
+                                TweenService:Create(sub, TweenInfo.new(0.16), { BackgroundTransparency = 1 }):Play()
+                            elseif sub:IsA("TextLabel") then
+                                sub.TextColor3 = Theme.TextSecondary
+                            elseif sub:IsA("ImageLabel") then
+                                sub.ImageColor3 = Theme.TextSecondary
+                            end
+                        end
+                    end
+                end
+                SetHudTabSelected(true)
+            end))
+
+            -- Clicking any other sidebar tab immediately hides hudPage and clears hudTabBtn highlight
+            for _, navBtn in ipairs(NavScroll:GetChildren()) do
+                if navBtn:IsA("TextButton") and navBtn ~= hudTabBtn and string.sub(navBtn.Name, -6) == "TabBtn" then
+                    Core.TrackConn(navBtn.MouseButton1Click:Connect(function()
+                        SetHudTabSelected(false)
+                    end))
+                end
+            end
+        end
     end
 
     -- ========================================================================
@@ -12550,6 +12851,7 @@ do
             end
         end
 
+        if UI.SetHudMoveMode then pcall(UI.SetHudMoveMode, false, false) end
         pcall(Core.StopAutoSafeSky, nil)
         pcall(Core.UpdateWalkOnWater, false)
         pcall(Core.UpdateTPStabilizer, false)
@@ -12579,10 +12881,10 @@ do
     -- Startup toast
     if UI.Notify then
         UI.Notify(
-            "Blox fruit-Pvp v14",
+            "Blox fruit-Pvp v15",
             State.LoadedFromSave and "Loaded saved config · Ready!" or "Ready · Tap V to open.",
             2.8
         )
     end
 end
--- <<<<<<<<<<<<<<<<<<<< [SECTION 13 END: GUARDED MASTER LOOPS, SMOOTH CAMERA LOCK, INPUTS & SHUTDOWN] <<<<<<<<<<<<<<<<<<<<
+-- <<<<<<<<<<<<<<<<<<<< [SECTION 13 END: MASTER LOOPS, HUD MOVE TAB & SHUTDOWN] <<<<<<<<<<<<<<<<<<<<
